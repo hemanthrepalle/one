@@ -117,6 +117,27 @@ html[data-theme="dark"] .filter.active,html[data-theme="dark"] .filter:hover{bac
  .hero-panel:before{background:linear-gradient(90deg,#201744ed,#39236d70),url("https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1000&q=85") center/cover}
 }
 
+
+/* Product quick-view modal */
+.quick-view{width:100%;border:0;background:transparent;color:#7657e8;font-size:9px;font-weight:800;padding:9px 0 0}
+.quick-view:hover{text-decoration:underline}
+.quick-modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:18px;background:#17132dcc;backdrop-filter:blur(7px)}
+.quick-modal.open{display:grid}
+.quick-dialog{position:relative;width:min(720px,100%);display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:22px;background:white;color:#20213a;box-shadow:0 24px 80px #0005}
+.quick-dialog img{width:100%;height:100%;min-height:330px;object-fit:cover}
+.quick-details{padding:34px 28px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.quick-details .cat{color:#7657e8}
+.quick-details h3{font:800 25px/1.2 Manrope,sans-serif;margin:10px 0}
+.quick-details p{font-size:12px;color:#74758c;line-height:1.8}
+.quick-details .price{font-size:23px;margin:8px 0}
+.quick-close{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f0eaff;color:#39236d;font-size:17px}
+.quick-dialog .btn{margin-top:14px}
+html[data-theme="dark"] .quick-dialog{background:#1b222b;color:#f2f3f5}
+html[data-theme="dark"] .quick-details p{color:#b7bec8}
+html[data-theme="dark"] .quick-close{background:#302747;color:#eee}
+html[data-theme="dark"] .quick-view{color:#b6a4ff}
+@media(max-width:560px){.quick-dialog{grid-template-columns:1fr;max-height:90vh;overflow:auto}.quick-dialog img{height:210px;min-height:210px}.quick-details{padding:23px}.quick-details h3{font-size:21px}}
+
 </style>
 </head>
 <body>
@@ -139,6 +160,13 @@ html[data-theme="dark"] .filter.active,html[data-theme="dark"] .filter:hover{bac
 </main>
 <footer><div class="container"><div class="footer-grid"><div class="footer-about"><a class="brand" href="#top"><i class="fa-solid fa-n"></i><span>Nexus<em>Shop.</em></span></a><p>Good finds for good days. Discover thoughtful essentials, everyday favourites and a little inspiration for wherever life takes you.</p></div><div class="footer-col"><b>Explore</b><a href="#products">New arrivals</a><a href="#categories">Categories</a><a href="#deals">Special offers</a><a href="#story">Our edit</a></div><div class="footer-col"><b>Customer care</b><a href="#reviews">Reviews</a><a href="#top">Shipping & delivery</a><a href="#top">Returns & exchanges</a><a href="#top">Contact us</a></div><div class="footer-col"><b>Say hello</b><a href="mailto:hello@nexusshop.example">hello@nexusshop.example</a><a href="#top">Monday – Friday</a><a href="#top">9:00 AM – 6:00 PM</a></div></div><div class="footer-bottom"><span>© <span id="year"></span> NexusShop. All good things reserved.</span><span>Made for the everyday.</span></div></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="quick-modal" id="quickModal" role="dialog" aria-modal="true" aria-labelledby="quickTitle">
+ <div class="quick-dialog">
+  <button class="quick-close" id="quickClose" aria-label="Close product details">×</button>
+  <img id="quickImage" src="" alt="">
+  <div class="quick-details"><div class="cat" id="quickCategory"></div><h3 id="quickTitle"></h3><div class="rating" id="quickRating"></div><div class="price" id="quickPrice"></div><p id="quickDescription">A thoughtfully selected find for your everyday. Explore the details and add it to your bag.</p><button class="btn primary" id="quickAdd">Add to bag →</button></div>
+ </div>
+</div>
 <script>
 const products=[
 {id:1,name:"The Everyday Leather Tote",category:"Fashion",price:89,old:119,rating:4.9,reviews:128,tag:"BESTSELLER",image:"https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=700&q=85"},
@@ -154,12 +182,18 @@ let cart=0,filter="All",wishlist=new Set(),toastTimer;
 const grid=document.getElementById("productGrid"),search=document.getElementById("searchInput");
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200);}
 function renderCategories(){document.getElementById("categoryGrid").innerHTML=categories.map(c=>'<button class="category" data-category="'+c[0]+'"><i class="fa-solid '+c[1]+'"></i><strong>'+c[0]+'</strong><small>'+c[2]+'</small></button>').join("");}
-function renderProducts(){let list=products.filter(p=>(filter==="All"||p.category===filter)&&(p.name+" "+p.category).toLowerCase().includes(search.value.trim().toLowerCase()));const sort=document.getElementById("sortSelect").value;if(sort==="low")list.sort((a,b)=>a.price-b.price);if(sort==="high")list.sort((a,b)=>b.price-a.price);grid.innerHTML=list.length?list.map(p=>'<article class="product"><div class="photo"><img src="'+p.image+'" alt="'+p.name+'" loading="lazy">'+(p.tag?'<span class="tag '+(p.tag==="SALE"?"sale":"")+'">'+p.tag+'</span>':"")+'<button class="wish '+(wishlist.has(p.id)?"on":"")+'" data-wish="'+p.id+'" aria-label="Wishlist '+p.name+'"><i class="'+(wishlist.has(p.id)?"fa-solid":"fa-regular")+' fa-heart"></i></button></div><div class="info"><div class="cat">'+p.category+'</div><div class="name">'+p.name+'</div><div class="rating">★★★★★ <span>'+p.rating+' ('+p.reviews+')</span></div><div class="price-row"><span class="price">$'+p.price+'</span><span class="old">$'+p.old+'</span></div><button class="add" data-add="'+p.id+'">＋ &nbsp; Add to bag</button></div></article>').join(""):'<div class="empty">No finds just yet. Try another search or category.</div>';}
+function renderProducts(){let list=products.filter(p=>(filter==="All"||p.category===filter)&&(p.name+" "+p.category).toLowerCase().includes(search.value.trim().toLowerCase()));const sort=document.getElementById("sortSelect").value;if(sort==="low")list.sort((a,b)=>a.price-b.price);if(sort==="high")list.sort((a,b)=>b.price-a.price);grid.innerHTML=list.length?list.map(p=>'<article class="product"><div class="photo"><img src="'+p.image+'" alt="'+p.name+'" loading="lazy">'+(p.tag?'<span class="tag '+(p.tag==="SALE"?"sale":"")+'">'+p.tag+'</span>':"")+'<button class="wish '+(wishlist.has(p.id)?"on":"")+'" data-wish="'+p.id+'" aria-label="Wishlist '+p.name+'"><i class="'+(wishlist.has(p.id)?"fa-solid":"fa-regular")+' fa-heart"></i></button></div><div class="info"><div class="cat">'+p.category+'</div><div class="name">'+p.name+'</div><div class="rating">★★★★★ <span>'+p.rating+' ('+p.reviews+')</span></div><div class="price-row"><span class="price">$'+p.price+'</span><span class="old">$'+p.old+'</span></div><button class="add" data-add="'+p.id+'">＋ &nbsp; Add to bag</button><button class="quick-view" data-quick="'+p.id+'">Quick view & details ↗</button></div></article>').join(""):'<div class="empty">No finds just yet. Try another search or category.</div>';}
 function setFilter(value){filter=value;document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===value));renderProducts();}
 function add(id){const p=products.find(x=>x.id===id);if(!p)return;cart++;document.getElementById("cartCount").textContent=cart;toast(p.name+" added to your bag");}
 document.getElementById("categoryGrid").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(b){setFilter(b.dataset.category);document.getElementById("products").scrollIntoView({behavior:"smooth"});}});
 document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(b)setFilter(b.dataset.filter);});
-grid.addEventListener("click",e=>{const a=e.target.closest("[data-add]"),w=e.target.closest("[data-wish]");if(a)add(Number(a.dataset.add));if(w){const id=Number(w.dataset.wish);if(wishlist.has(id))wishlist.delete(id);else wishlist.add(id);renderProducts();toast(wishlist.has(id)?"Saved to your wishlist":"Removed from wishlist");}});
+function openQuickView(id){const p=products.find(x=>x.id===id);if(!p)return;document.getElementById("quickImage").src=p.image;document.getElementById("quickImage").alt=p.name;document.getElementById("quickCategory").textContent=p.category;document.getElementById("quickTitle").textContent=p.name;document.getElementById("quickRating").textContent="★★★★★  "+p.rating+" ("+p.reviews+" reviews)";document.getElementById("quickPrice").textContent="$"+p.price+"  ·  Was $"+p.old;document.getElementById("quickAdd").dataset.add=String(p.id);document.getElementById("quickModal").classList.add("open");document.getElementById("quickClose").focus();}
+function closeQuickView(){document.getElementById("quickModal").classList.remove("open");}
+grid.addEventListener("click",e=>{const a=e.target.closest("[data-add]"),w=e.target.closest("[data-wish]"),q=e.target.closest("[data-quick]");if(a)add(Number(a.dataset.add));if(q)openQuickView(Number(q.dataset.quick));if(w){const id=Number(w.dataset.wish);if(wishlist.has(id))wishlist.delete(id);else wishlist.add(id);renderProducts();toast(wishlist.has(id)?"Saved to your wishlist":"Removed from wishlist");}});
+document.getElementById("quickClose").addEventListener("click",closeQuickView);
+document.getElementById("quickModal").addEventListener("click",e=>{if(e.target.id==="quickModal")closeQuickView();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeQuickView();});
+document.getElementById("quickAdd").addEventListener("click",e=>{add(Number(e.currentTarget.dataset.add));closeQuickView();});
 search.addEventListener("input",renderProducts);document.getElementById("sortSelect").addEventListener("change",renderProducts);
 document.getElementById("clearFilters").addEventListener("click",()=>{search.value="";setFilter("All");});
 document.getElementById("cartButton").addEventListener("click",()=>toast(cart?"Your bag has "+cart+" item"+(cart===1?"":"s"):"Your bag is waiting for something lovely."));
